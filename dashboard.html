@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColorLand — O'yinlar</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body>
+  <div class="bubbles-bg"></div>
+
+  <nav class="navbar">
+    <a href="dashboard.html" class="logo">
+      <span class="logo-icon">🎨</span>
+      <span class="logo-text">ColorLand</span>
+    </a>
+    <div class="nav-right">
+      <button class="lang-btn" id="langToggle">🌐 RU</button>
+      <a href="dashboard.html" class="nav-link active" data-i18n="nav_dashboard">O'yinlar</a>
+      <a href="profile.html"   class="nav-link"        data-i18n="nav_profile">Profil</a>
+      <button id="logoutBtn" class="nav-link" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:15px;" data-i18n="nav_logout">Chiqish</button>
+      <a href="profile.html" class="nav-avatar" id="navAvatar">😊</a>
+    </div>
+  </nav>
+
+  <main class="dashboard-page" id="dashboardRoot">
+    <!-- Filled by JS -->
+  </main>
+
+  <div class="toast-container"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    Auth.guard();
+
+    function renderDashboard() {
+      const user = Auth.getUserData();
+      if (!user) return;
+      const lang = Lang.current();
+      const completed = user.completedLevels || [];
+      const rewards   = user.rewards || [];
+      const root = document.getElementById('dashboardRoot');
+
+      // Nav avatar
+      document.getElementById('navAvatar').textContent = user.avatar || '😊';
+
+      root.innerHTML = `
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+          <div class="welcome-text">
+            <h2>${Lang.t('welcome_msg')}, ${user.name}! ${user.avatar}</h2>
+            <p data-i18n="welcome_sub">${Lang.t('welcome_sub')}</p>
+          </div>
+          <div class="welcome-stats">
+            <div class="stat-pill">
+              <span class="stat-value">⭐ ${user.points || 0}</span>
+              <span class="stat-label" data-i18n="stat_points">${Lang.t('stat_points')}</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-value">🏅 ${completed.length}</span>
+              <span class="stat-label" data-i18n="stat_level">${Lang.t('stat_level')}</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-value">🎁 ${rewards.length}</span>
+              <span class="stat-label" data-i18n="stat_rewards">${Lang.t('stat_rewards')}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Rewards -->
+        ${rewards.length > 0 ? `
+          <h2 class="section-title">🎁 ${Lang.t('rewards_title')}</h2>
+          <div class="rewards-strip">
+            ${rewards.map(r => `<div class="reward-chip" title="${r}">${r}</div>`).join('')}
+          </div>
+        ` : ''}
+
+        <!-- Levels -->
+        <h2 class="section-title">🎮 ${Lang.t('levels_title')}</h2>
+        <div class="levels-grid">
+          ${LEVELS.map(lvl => {
+            const isCompleted = completed.includes(lvl.id);
+            const isLocked    = lvl.id > 1 && !completed.includes(lvl.id - 1);
+            const isActive    = !isLocked && !isCompleted;
+            const name = lang === 'uz' ? lvl.nameUz : lvl.nameRu;
+            const desc = lang === 'uz' ? lvl.descUz : lvl.descRu;
+            const statusClass = isCompleted ? 'completed' : isLocked ? 'locked' : 'active';
+            const badge = isCompleted ? '✅' : isLocked ? '🔒' : '▶️';
+            const progress = isCompleted ? 100 : 0;
+            return `
+              <div class="level-card ${statusClass}" onclick="${!isLocked ? 'openGame('+lvl.id+')' : 'showToast(\"'+Lang.t('level_locked')+' 🔒\",\"warning\")'}" role="button" tabindex="0">
+                <span class="level-badge">${badge}</span>
+                <span class="level-emoji">${lvl.emoji}</span>
+                <div class="level-name">${name}</div>
+                <div class="level-desc">${desc} · ${lvl.pointsPerQ * lvl.questions} pts</div>
+                <div class="level-progress">
+                  <div class="level-progress-fill" style="width:${progress}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // Reapply i18n for dynamically added elements
+      Lang.apply();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDashboard();
+    });
+
+    // Re-render on lang change
+    const origApply = Lang.apply.bind(Lang);
+    Lang.apply = function() {
+      origApply();
+      if (document.getElementById('dashboardRoot')) renderDashboard();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColorLand</title>
+  <style>
+    body {
+      margin: 0;
+      background: #FFF9F0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: sans-serif;
+    }
+    .loader {
+      text-align: center;
+    }
+    .loader span {
+      font-size: 64px;
+      display: block;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="loader">
+    <span>🎨</span>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Agar foydalanuvchi login qilgan bo'lsa → dashboard
+    // Aks holda → login sahifasiga yo'naltir
+    if (Auth.currentUser()) {
+      window.location.replace('dashboard.html');
+    } else {
+      window.location.replace('login.html');
+    }
+  </script>
+</body>
+</html>

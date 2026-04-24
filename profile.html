@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColorLand — Profil</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/profile.css" />
+</head>
+<body>
+  <div class="bubbles-bg"></div>
+
+  <nav class="navbar">
+    <a href="dashboard.html" class="logo">
+      <span class="logo-icon">🎨</span>
+      <span class="logo-text">ColorLand</span>
+    </a>
+    <div class="nav-right">
+      <button class="lang-btn" id="langToggle">🌐 RU</button>
+      <a href="dashboard.html" class="nav-link" data-i18n="nav_dashboard">O'yinlar</a>
+      <a href="profile.html"   class="nav-link active" data-i18n="nav_profile">Profil</a>
+      <button id="logoutBtn" class="nav-link" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:15px;" data-i18n="nav_logout">Chiqish</button>
+      <a href="profile.html" class="nav-avatar" id="navAvatar">😊</a>
+    </div>
+  </nav>
+
+  <main class="profile-page" id="profileRoot">
+    <!-- Filled by JS -->
+  </main>
+
+  <div class="toast-container"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    Auth.guard();
+
+    // Reward catalog
+    const REWARD_NAMES = {
+      '🧸': { uz: 'Ayiqcha',   ru: 'Мишка' },
+      '🌟': { uz: 'Yulduz',    ru: 'Звезда' },
+      '🎀': { uz: 'Tasmacha',  ru: 'Бантик' },
+      '🎭': { uz: 'Niqob',     ru: 'Маска' },
+      '🏆': { uz: 'Kubok',     ru: 'Кубок' },
+      '👑': { uz: 'Toj',       ru: 'Корона' },
+    };
+
+    function renderProfile() {
+      const user = Auth.getUserData();
+      if (!user) return;
+      const lang = Lang.current();
+      const completed = user.completedLevels || [];
+      const rewards   = user.rewards || [];
+      const points    = user.points || 0;
+      const rankKey   = getRank(points);
+      const rankLabel = Lang.t(rankKey);
+      const rankEmoji = getRankEmoji(points);
+
+      document.getElementById('navAvatar').textContent = user.avatar || '😊';
+
+      const root = document.getElementById('profileRoot');
+      root.innerHTML = `
+        <!-- Profile Header -->
+        <div class="profile-header">
+          <div class="profile-avatar-big">${user.avatar || '😊'}</div>
+          <div class="profile-info">
+            <h2>${user.name}</h2>
+            <div class="rank-badge">${rankEmoji} ${rankLabel}</div>
+            <div class="profile-meta">
+              <div class="profile-meta-item">👤 @${user.username}</div>
+              <div class="profile-meta-item">📅 ${new Date(user.createdAt).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU')}</div>
+              <div class="profile-meta-item">⭐ ${points} ${Lang.t('stat_points')}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="stat-icon">⭐</span>
+            <div class="stat-number">${points}</div>
+            <div class="stat-name">${Lang.t('stat_total_points')}</div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">🏅</span>
+            <div class="stat-number">${completed.length} / ${LEVELS.length}</div>
+            <div class="stat-name">${Lang.t('stat_completed')}</div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">${rankEmoji}</span>
+            <div class="stat-number" style="font-size:22px">${rankLabel}</div>
+            <div class="stat-name">${Lang.t('stat_rank')}</div>
+          </div>
+        </div>
+
+        <!-- Collection -->
+        <div class="collection-section">
+          <h2 class="collection-title">🎁 ${Lang.t('collection_title')}</h2>
+          ${rewards.length === 0
+            ? `<div class="empty-collection">
+                <span class="empty-emoji">📦</span>
+                <p>${lang === 'uz' ? 'Hali sovg\'a yo\'q. O\'yinlarni bajarib sovg\'a yig\'ing!' : 'Наград пока нет. Проходи уровни и собирай!'}</p>
+                <a href="dashboard.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex">🎮 ${Lang.t('nav_dashboard')}</a>
+               </div>`
+            : `<div class="collection-grid">
+                ${rewards.map(r => {
+                  const rn = REWARD_NAMES[r] || { uz: r, ru: r };
+                  return `
+                    <div class="collection-item">
+                      <span class="item-emoji">${r}</span>
+                      <div class="item-name">${lang === 'uz' ? rn.uz : rn.ru}</div>
+                    </div>
+                  `;
+                }).join('')}
+               </div>`
+          }
+        </div>
+
+        <!-- Level History -->
+        <div class="level-history">
+          <h2 class="collection-title" style="margin-bottom:8px">📊 ${Lang.t('history_title')}</h2>
+          ${LEVELS.map(lvl => {
+            const isCompleted = completed.includes(lvl.id);
+            const isLocked    = lvl.id > 1 && !completed.includes(lvl.id - 1);
+            const name = lang === 'uz' ? lvl.nameUz : lvl.nameRu;
+            const status = isCompleted ? '✅' : isLocked ? '🔒' : '▶️';
+            return `
+              <div class="level-row">
+                <div class="level-row-emoji">${lvl.emoji}</div>
+                <div class="level-row-info">
+                  <div class="level-row-name">${name}</div>
+                  <div class="level-row-bar">
+                    <div class="level-row-fill" style="width:${isCompleted ? 100 : 0}%"></div>
+                  </div>
+                </div>
+                <div class="level-row-status">${status}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Reset button -->
+        <div style="text-align:center;margin-top:28px">
+          <button class="btn btn-danger" onclick="confirmReset()" style="opacity:0.7;font-size:14px;padding:10px 24px">
+            🗑️ ${lang === 'uz' ? 'Progressni o\'chirish' : 'Сбросить прогресс'}
+          </button>
+        </div>
+      `;
+
+      Lang.apply();
+    }
+
+    function confirmReset() {
+      const lang = Lang.current();
+      const msg = lang === 'uz'
+        ? 'Haqiqatan ham barcha progressni o\'chirmoqchimisiz?'
+        : 'Вы уверены, что хотите сбросить весь прогресс?';
+      if (confirm(msg)) {
+        Auth.updateUser({ points: 0, completedLevels: [], rewards: [] });
+        showToast(lang === 'uz' ? 'Progress o\'chirildi' : 'Прогресс сброшен', 'warning');
+        setTimeout(renderProfile, 400);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', renderProfile);
+
+    const origApply = Lang.apply.bind(Lang);
+    Lang.apply = function() {
+      origApply();
+      if (document.getElementById('profileRoot')) renderProfile();
+    };
+  </script>
+</body>
+</html>
